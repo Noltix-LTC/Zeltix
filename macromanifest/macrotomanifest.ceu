@@ -1,0 +1,104 @@
+#include "c.ceu"
+
+native/pre do
+    ##include <stdio.h>
+    ##include <stdlib.h>
+    ##include <string.h>
+
+    typedef struct {
+        char name[64];
+        int  opcode_count;
+        int  line_num;
+    } ZltxMacro;
+
+    static ZltxMacro macro_table[128];
+    static int macro_total = 0;
+
+    int parse_zltx_source(const char* filepath) {
+        FILE* f = fopen(filepath, "r");
+        if (!f) return 0;
+        char line[256];
+        int ln = 0;
+        macro_total = 0;
+        while (fgets(line, sizeof(line), f) && macro_total < 128) {
+            ln++;
+            if (strncmp(line, "@macro", 6) == 0) {
+                sscanf(line + 7, "%63s", macro_table[macro_total].name);
+                macro_table[macro_total].opcode_count = (int)strlen(line);
+                macro_table[macro_total].line_num = ln;
+                macro_total++;
+            }
+        }
+        fclose(f);
+        return macro_total;
+    }
+
+    void write_manifest_json(const char* out_path) {
+        FILE* out = fopen(out_path, "w");
+        if (!out) return;
+        fprintf(out, "{\n  \"engine\": \"zeltix-ceu\",\n  \"macros\": [\n");
+        for (int i = 0; i < macro_total; i++) {
+            fprintf(out, "    {\"id\": \"%s\", \"opcodes\": %d, \"line\": %d}%s\n",
+                    macro_table[i].name,
+                    macro_table[i].opcode_count,
+                    macro_table[i].line_num,
+                    (i < macro_total - 1) ? "," : "");
+        }
+        fprintf(out, "  ]\n}\n");
+        fclose(out);
+    }
+
+    void render_macro_frame(FILE* ffmpeg_pipe, int frame_idx, int total_frames) {
+        // Generate 640x360 raw RGB24 frame visualizing macro density
+        static unsigned char frame[360][640][3];
+        memset(frame, 18, sizeof(frame)); // Dark background
+
+        for (int m = 0; m < macro_total; m++) {
+            int bar_w = (macro_table[m].opcode_count * 8 * frame_idx) / total_frames;
+            if (bar_w > 600) bar_w = 600;
+            int y_start = 20 + (m * 24);
+            if (y_start + 16 >= 360) break;
+
+            for (int y = y_start; y < y_start + 16; y++) {
+                for (int x = 20; x < 20 + bar_w; x++) {
+                    frame[y][x][0] = 64;   // R
+                    frame[y][x][1] = 210;  // G (Zeltix cyan-green)
+                    frame[y][x][2] = 255;  // B
+                }
+            }
+        }
+        fwrite(frame, 1, sizeof(frame), ffmpeg_pipe);
+    }
+end
+
+native _parse_zltx_source, _write_manifest_json, _render_macro_frame, _popen, _pclose, _printf;
+
+input none TICK;
+
+var int count = _parse_zltx_source("pipeline.zltx");
+_printf("[Zeltix-Ceu] Analyzed %d macros.\n", count);
+
+if count > 0 then
+    par/and do
+        // Trail 1: Serialize manifest to disk
+        _write_manifest_json("zeltix_macros.manifest.json");
+        _printf("[Zeltix-Ceu] Manifest saved.\n");
+    with
+        // Trail 2: Stream 60 frames (2s @ 30fps) directly into FFmpeg MP4 encoder
+        var _FILE&& pipe = _popen(
+            "ffmpeg -y -f rawvideo -pixel_format rgb24 -video_size 640x360 -framerate 30 -i - -c:v libx264 -pix_fmt yuv420p zeltix_macros.mp4",
+            "w"
+        );
+        if pipe != null then
+            var int f;
+            loop f in [1 -> 60] do
+                await TICK;
+                _render_macro_frame(pipe, f, 60);
+            end
+            _pclose(pipe);
+            _printf("[Zeltix-Ceu] Video exported to zeltix_macros.mp4.\n");
+        end
+    end
+end
+
+escape 0;
