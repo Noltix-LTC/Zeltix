@@ -1,0 +1,50 @@
+{
+  "console": {
+    "title": "Zeltix Interactive Console",
+    "version": "1.0.0",
+    "prompt": "zeltix>",
+    "theme": {
+      "textColor": "#00FF66",
+      "backgroundColor": "#0D1117",
+      "errorColor": "#FF4444"
+    },
+    "settings": {
+      "maxHistory": 100,
+      "caseSensitive": false,
+      "autoComplete": true,
+      "logFile": "zeltix_session.log"
+    }
+  },
+  "commands": [
+    {
+      "name": "help",
+      "description": "Display available Zeltix commands",
+      "response": "Available: help, status, version, clear, history, exit",
+      "restricted": false
+    },
+    {
+      "name": "status",
+      "description": "Check Zeltix engine and subsystem health",
+      "response": "[OK] Zeltix Core v1.0.0 online | Memory: Nominal",
+      "restricted": false
+    },
+    {
+      "name": "version",
+      "description": "Show current build version",
+      "response": "Zeltix Runtime Build 2016.7",
+      "restricted": false
+    },
+    {
+      "name": "clear",
+      "description": "Clear the terminal buffer",
+      "response": "\u001b[2J\u001b[H",
+      "restricted": false
+    },
+    {
+      "name": "reload",
+      "description": "Reload console configuration",
+      "response": "Configuration reloaded successfully.",
+      "restricted": true
+    }
+  ]
+}
