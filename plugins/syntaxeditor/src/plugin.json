@@ -1,0 +1,39 @@
+{
+  "plugin_id": "com.jetbrains.zeltix.syntax-editor",
+  "name": "Syntax Editor",
+  "version": "1.0.0",
+  "description": "Advanced syntax highlighting, tokenization, and live validation for Zeltix files.",
+  "authors": [
+    "Noltix LTC",
+    "JetBrains"
+  ],
+  "collaboration": {
+    "partner": "JetBrains",
+    "engine": "JetBrains-PSI-Bridge",
+    "license": "Apache-2.0"
+  },
+  "runtime": {
+    "language": "python",
+    "min_version": "3.10",
+    "entry_point": "syntax_editor.py",
+    "main_class": "ZeltixSyntaxEditor"
+  },
+  "file_associations": [
+    ".zltx",
+    ".zetx"
+  ],
+  "capabilities": {
+    "syntax_highlighting": true,
+    "auto_indentation": true,
+    "bracket_matching": true,
+    "live_diagnostics": true
+  },
+  "theme_tokens": {
+    "keyword": "#CC7832",
+    "macro": "#BBB529",
+    "string": "#6A8759",
+    "comment": "#808080",
+    "number": "#6897BB",
+    "operator": "#A9B7C6"
+  }
+}
