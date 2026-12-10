@@ -1,0 +1,33 @@
+@manifest "macromanifest" {
+    version: "1.0.0",
+    namespace: "zeltix.core.macros",
+    auto_export: true
+}
+
+// Define a reusable logging macro with severity levels
+macro log_event(level, msg) {
+    emit "[Zeltix::${level}] -> ${msg}"
+}
+
+// Define a compile-time assertion macro
+macro assert_valid(cond, err_msg) {
+    if !(cond) {
+        log_event("ERROR", err_msg)
+        halt(1)
+    }
+}
+
+// Define a memory/resource guard macro
+macro scoped_alloc(ptr_name, size, block) {
+    let ptr_name = alloc(size)
+    assert_valid(ptr_name != null, "Allocation failed for ${ptr_name}")
+    block
+    free(ptr_name)
+}
+
+// Register macros into the manifest table
+export manifest_table {
+    "log_event": @log_event,
+    "assert_valid": @assert_valid,
+    "scoped_alloc": @scoped_alloc
+}
